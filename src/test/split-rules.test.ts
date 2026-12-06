@@ -25,4 +25,17 @@ describe("split pay rules", () => {
       expect(engineSources(s)).toHaveLength(3);
     }
   });
+  it("recent demo context has exactly $1,488.40 pending and payday 3 days away", () => {
+    const debit = computeLocalFeatures(true).find((s) => s.cardType === "debit")!;
+    expect(debit.features.find((f) => f.name === "pending_debits_total")?.value).toBe(1488.4);
+    expect(debit.features.find((f) => f.name === "days_until_payday")?.value).toBe(3);
+  });
+  it("recent context keeps debit at $0 and puts $128 / $1 on credit", () => {
+    const lines = rulesFallback(12900, computeLocalFeatures(true));
+    expect(lines.map((l) => l.amountCents)).toEqual([0, 12800, 100]);
+  });
+  it("lifetime context splits $129 into $42 / $43 / $44", () => {
+    const lines = rulesFallback(12900, computeLocalFeatures(false));
+    expect(lines.map((l) => l.amountCents)).toEqual([4200, 4300, 4400]);
+  });
 });

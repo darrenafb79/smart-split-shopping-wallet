@@ -14,8 +14,24 @@ type RunResult = Awaited<ReturnType<typeof runSplitAgent>>;
 type Line = RunResult["proposal"]["lines"][number];
 type Approval = Awaited<ReturnType<typeof approveSplit>>;
 
-const usd = (c: number) => `$${(c / 100).toFixed(2)}`;
+const usd = (c: number) => `$${(c / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const BAR = ["bg-primary", "bg-accent", "bg-warning"];
+const FEATURE_LABELS: Record<string, string> = {
+  avg_daily_balance: "Avg daily balance",
+  avg_monthly_spend: "Avg monthly spend",
+  spend_7d: "Spend",
+  min_balance_7d: "Min balance",
+  checking_balance: "Checking balance",
+  pending_debits_total: "Pending debits",
+  spend_24h: "Spend",
+  days_until_payday: "Days to payday",
+  credit_limit: "Credit limit",
+  avg_utilization: "Avg utilization",
+  apr: "APR",
+  reward_rate_for_mcc: "Category rewards",
+  utilization: "Utilization",
+  days_to_statement_close: "Days to close",
+};
 
 function rebalance(lines: Line[], idx: number, next: number, total: number): Line[] {
   const out = lines.map((l) => ({ ...l }));
@@ -104,7 +120,7 @@ export function SplitPayDemo() {
             <span className="font-display text-4xl">{usd(MERCHANT.amountCents)}</span>
           </div>
           <div className="mt-6 space-y-2 text-sm">
-            <p className="text-muted-foreground">Demo shopper · Plaid sandbox</p>
+            <p className="text-muted-foreground">Demo shopper · synthetic Plaid-shaped data</p>
             {["Plaid Checking ••0000 · debit", "Plaid Credit Card ••3333", "Rewards Visa ••7781"].map((c) => (
               <div key={c} className="flex items-center gap-2 rounded-md bg-muted px-3 py-2"><CreditCard className="size-4 shrink-0" />{c}</div>
             ))}
@@ -120,7 +136,7 @@ export function SplitPayDemo() {
           {!active && !agent.isPending && (
             <div className="rounded-xl border border-dashed border-border p-10">
               <h1 className="font-display text-4xl leading-tight">Split one purchase across your cards — <em>with today’s context.</em></h1>
-              <p className="mt-4 max-w-xl text-muted-foreground">Adina queries live Chalk features for each card (lifetime, last 7 days, last 24 hours), reasons about them with AI, and checks the plan against the Adina Split Pay fee & rules engine before a single-use virtual card pays the merchant.</p>
+              <p className="mt-4 max-w-xl text-muted-foreground">Adina turns card features across three time windows into a checkout plan, then checks it against the Adina Split Pay fee and rules engine before a single-use virtual card pays the merchant. Chalk online queries and AI activate when configured; the included demo uses synthetic Plaid-shaped transactions.</p>
             </div>
           )}
 
@@ -141,7 +157,7 @@ export function SplitPayDemo() {
                   const chk = r.features.sources.find((s) => s.cardType === "debit");
                   const debitLine = ls.find((l) => l.sourceId === chk?.id);
                   return (
-                    <button key={k} type="button" onClick={() => setRecent(k === "on")}
+                    <button key={k} type="button" onClick={() => { setRecent(k === "on"); setApproval(null); }}
                       className={cn("rounded-lg border p-4 text-left transition", recent === (k === "on") ? "border-primary ring-2 ring-primary/30" : "border-border opacity-80 hover:opacity-100")}>
                       <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">{k === "on" ? "Recent context on" : "Lifetime features only"}</p>
                       <div className="mt-3 flex h-3 overflow-hidden rounded-full bg-muted">
@@ -220,9 +236,9 @@ export function SplitPayDemo() {
                   {active.features.sources.map((s) => (
                     <div key={s.id}>
                       <p className="font-medium">{s.name}</p>
-                      <div className="mt-1 grid grid-cols-2 gap-x-3 font-mono">
+                      <div className="mt-1 space-y-1 font-mono">
                         {s.features.map((f) => (
-                          <div key={f.name} className="flex justify-between gap-2"><span className="truncate text-muted-foreground">{f.name}<sup className="ml-0.5">{f.window}</sup></span><span>{f.unit === "usd" ? `$${f.value.toLocaleString()}` : f.unit === "pct" ? `${f.value}%` : f.value}</span></div>
+                          <div key={f.name} className="flex items-baseline justify-between gap-2" title={`${f.name} · ${f.window}`}><span className="text-muted-foreground">{FEATURE_LABELS[f.name] ?? f.name}<sup className="ml-0.5">{f.window}</sup></span><span className="whitespace-nowrap">{f.unit === "usd" ? `$${f.value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : f.unit === "pct" ? `${f.value}%` : f.value}</span></div>
                         ))}
                       </div>
                     </div>

@@ -62,7 +62,7 @@ function normalize(amountCents: number, lines: ProposedLine[], sources: SourceFe
 }
 
 const fv = (s: SourceFeatures, n: string) => s.features.find((f) => f.name === n)?.value;
-const money = (v: number) => `$${v.toFixed(2)}`;
+const money = (v: number) => `$${v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 // Deterministic, context-aware policy used when the AI step is unavailable.
 export function rulesFallback(amountCents: number, sources: SourceFeatures[]): ProposedLine[] {
